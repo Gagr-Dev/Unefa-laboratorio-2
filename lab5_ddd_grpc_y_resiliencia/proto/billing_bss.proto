@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package billing.v1;
+
+option go_package = "github.com/example/convergent-billing/gen/go/billing/v1;billingv1";
+option java_multiple_files = true;
+option java_package = "com.telecom.billing.v1";
+
+service ConvergentBillingService {
+  rpc AuthorizeAndChargeDataSession(AuthorizeAndChargeDataSessionRequest) returns (AuthorizeAndChargeDataSessionResponse);
+
+  rpc StreamCellTelemetryEvents(StreamCellTelemetryEventsRequest) returns (stream StreamCellTelemetryEventsResponse);
+}
+
+enum SessionAction {
+  SESSION_ACTION_UNSPECIFIED = 0;
+  SESSION_ACTION_RESERVE_AND_CHARGE = 1;
+  SESSION_ACTION_TOPUP_AND_CHARGE = 2;
+  SESSION_ACTION_RELEASE_RESERVATION = 3;
+}
+
+enum AuthorizationStatus {
+  AUTHORIZATION_STATUS_UNSPECIFIED = 0;
+  AUTHORIZATION_STATUS_APPROVED = 1;
+  AUTHORIZATION_STATUS_INSUFFICIENT_FUNDS = 2;
+  AUTHORIZATION_STATUS_DUPLICATE_IDEMPOTENT = 3;
+  AUTHORIZATION_STATUS_REJECTED = 4;
+}
+
+message AuthorizeAndChargeDataSessionRequest {
+  string idempotency_key = 1;
+  string session_id = 2;
+  string subscriber_id = 3;
+  int64 requested_bytes = 4;
+  int64 charged_amount_cents = 5;
+  int64 rate_per_mb_cents = 6;
+  SessionAction action = 7;
+  int64 event_timestamp_unix_ms = 8;
+
+  string apn = 16;
+  string rat_type = 17;
+  string cell_id = 18;
+}
+
+message AuthorizeAndChargeDataSessionResponse {
+  string session_id = 1;
+  string reservation_id = 2;
+  AuthorizationStatus status = 3;
+  int64 authorized_bytes = 4;
+  int64 charged_amount_cents = 5;
+  int64 available_balance_cents = 6;
+  int64 processed_timestamp_unix_ms = 7;
+  string reason = 16;
+}
+
+message StreamCellTelemetryEventsRequest {
+  string idempotency_key = 1;
+  string subscriber_id = 2;
+  string cell_id = 3;
+  int64 from_timestamp_unix_ms = 4;
+  bool include_cost_snapshots = 5;
+
+  string session_id = 16;
+}
+
+message StreamCellTelemetryEventsResponse {
+  string event_id = 1;
+  string subscriber_id = 2;
+  string cell_id = 3;
+  int64 bytes_transferred = 4;
+  int64 accrued_cost_cents = 5;
+  int64 remaining_balance_cents = 6;
+  int64 event_timestamp_unix_ms = 7;
+  int64 sequence_number = 8;
+}
