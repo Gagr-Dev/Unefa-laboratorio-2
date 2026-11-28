@@ -1,0 +1,84 @@
+services:
+  # PostgreSQL 16 (Ejercicios 2 y 4)
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres-unefa
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: unefa_bss
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Clúster ScyllaDB 5.4+ — 3 nodos para RF=3 (Ejercicios 3 y 4)
+  scylla-node1:
+    image: scylladb/scylla:5.4
+    container_name: scylla-node1
+    restart: unless-stopped
+    command: >
+      --seeds=scylla-node1
+      --smp 1
+      --memory 750M
+      --overprovisioned 1
+      --api-address 0.0.0.0
+    ports:
+      - "9042:9042"
+      - "9180:9180"
+    volumes:
+      - scylla1data:/var/lib/scylla
+    healthcheck:
+      test: ["CMD-SHELL", "nodetool status | grep -q 'UN'"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+
+  scylla-node2:
+    image: scylladb/scylla:5.4
+    container_name: scylla-node2
+    restart: unless-stopped
+    command: >
+      --seeds=scylla-node1
+      --smp 1
+      --memory 750M
+      --overprovisioned 1
+      --api-address 0.0.0.0
+    ports:
+      - "9043:9042"
+    volumes:
+      - scylla2data:/var/lib/scylla
+    depends_on:
+      scylla-node1:
+        condition: service_healthy
+
+  scylla-node3:
+    image: scylladb/scylla:5.4
+    container_name: scylla-node3
+    restart: unless-stopped
+    command: >
+      --seeds=scylla-node1
+      --smp 1
+      --memory 750M
+      --overprovisioned 1
+      --api-address 0.0.0.0
+    ports:
+      - "9044:9042"
+    volumes:
+      - scylla3data:/var/lib/scylla
+    depends_on:
+      scylla-node1:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  scylla1data:
+  scylla2data:
+  scylla3data:
